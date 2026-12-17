@@ -1,0 +1,219 @@
+Configure NADI to read supplier ISO 27001 certificates, extract important details, and prepare those values for possible DDQ Light prepopulation.
+
+We'll first configure and test document extraction. DDQ Light integration will be a separate step.
+
+Step 1: Verify prerequisites
+
+Before starting, check:
+
+Your ServiceNow instance has the required Document Intelligence application and entitlements.
+The application is installed and activated.
+Your user has the necessary Document Intelligence administration or configuration roles.
+You have a sample ISO 27001 certificate for testing.
+The required Now Assist capabilities are enabled.
+
+Navigation:
+
+Go to All → System Applications → All Available Applications.
+Search for Document Intelligence.
+Verify that the required application is installed.
+
+The exact application names and available features can vary by ServiceNow release.
+
+Step 2: Open Document Intelligence Workspace
+Log in to ServiceNow.
+Open All.
+Search for Document Intelligence.
+Open the available Document Intelligence Workspace or administration module.
+Locate the Use Cases section.
+
+The workspace is where we configure and test document extraction.
+
+Step 3: Create a Use Case
+
+A Use Case tells NADI what type of document to process and what information to extract.
+
+Navigate to Use Cases.
+Click New.
+Enter the configuration details.
+
+Example:
+
+Field	Value
+Name	Allianz TPRM ISO Certificate Extraction
+Description	Extract supplier certification information from ISO certificates
+Document type	ISO Certificate
+Purpose	Supplier certification validation
+Status	Draft
+
+The actual fields displayed depend on your installed version.
+
+Save the Use Case.
+
+Step 4: Configure extraction Fields
+
+Now define which values NADI should extract.
+
+Open your Use Case and locate the Fields section.
+
+Add the following extraction fields:
+
+Field name	Data type	Description
+Supplier Name	String	Supplier organization name
+Certificate Number	String	Unique certificate number
+Certification Standard	String	ISO certification standard
+Issue Date	Date	Certification issue date
+Expiry Date	Date	Certification expiration date
+Certification Body	String	Organization issuing the certificate
+
+For each field:
+
+Click Add Field or the equivalent action.
+Enter the field name.
+Select the appropriate data type.
+Configure the extraction description or instructions, if available.
+Save.
+
+Example extraction instruction:
+
+Extract the expiry date of the ISO 27001 certificate. Return the date in YYYY-MM-DD format. Do not return the issue date.
+
+Clear instructions help distinguish similar information.
+
+Step 5: Configure Tables
+
+The Tables component is useful when a document contains repeating information.
+
+For example, a supplier certificate may contain multiple certified locations.
+
+You could configure:
+
+Table name: Certified Locations
+
+Columns:
+
+Location name
+Country
+Address
+Certification scope
+
+Use a table when multiple rows must be extracted. For a simple ISO certificate containing only individual values, Fields may be sufficient.
+
+Step 6: Configure Questions
+
+The Questions component lets you define information you want NADI to answer from the document.
+
+For our Allianz example:
+
+Question 1:
+
+What ISO certification standard is mentioned in this document?
+
+Question 2:
+
+What is the certificate expiration date?
+
+Question 3:
+
+Which organization issued this certificate?
+
+Question 4:
+
+Does the document explicitly identify the supplier as certified to ISO 27001?
+
+Configure these questions using the options available in your Use Case.
+
+Important: Extraction questions are not automatically ServiceNow Smart Assessment questions. Mapping them to DDQ Light requires additional implementation.
+
+Step 7: Test the Use Case
+
+Once the configuration is ready:
+
+Open the ISO Certificate Extraction Use Case.
+Find the Test action or test panel.
+Upload a sample ISO certificate.
+Start extraction.
+Wait for processing to finish.
+Review the returned results.
+
+Example test output:
+
+Extraction field	Expected value
+Supplier Name	ABC Technologies
+Certification Standard	ISO 27001
+Certificate Number	ISO-12345
+Expiry Date	2028-12-31
+
+These are sample expected values. Compare the actual results with the uploaded document.
+
+Step 8: Validate extracted information
+
+Check:
+
+Are supplier names extracted correctly?
+Are certificate dates accurate?
+Does the certification number match the document?
+Are missing values handled correctly?
+Are multiple locations extracted properly?
+Can you identify the source of each extracted value?
+
+If extraction is incorrect, improve the field descriptions or question instructions and test again.
+
+Do not assume that every extraction result includes confidence scores or page-level references. Verify these capabilities in your instance.
+
+Step 9: Prepare extracted data for TPRM
+
+After successful extraction, identify how your configuration exposes the results.
+
+For example, your target data model could include:
+
+Custom table: u_tprm_certificate_details
+
+Suggested fields:
+
+Field	Purpose
+u_supplier	Supplier reference
+u_certificate_number	Extracted certificate number
+u_certification_standard	ISO standard
+u_expiry_date	Certificate expiry
+u_source_document	Source attachment reference
+u_validation_status	Review status
+
+This is a proposed custom table, not a standard NADI table.
+
+Before creating it, check whether Allianz already has a suitable certificate or evidence table.
+
+Also verify whether your NADI configuration automatically persists extracted values or requires additional workflow logic.
+
+Step 10: Prepare DDQ Light integration
+
+Once extraction works correctly, the next phase is to connect approved values to DDQ Light.
+
+Example:
+
+Extracted information	DDQ Light question
+ISO 27001 certification	Does the supplier have ISO 27001 certification?
+Expiry Date	Is the certification currently valid?
+Certification Body	Who issued the certificate?
+
+The integration would need to:
+
+Identify the relevant Vendor Engagement.
+Locate the corresponding DDQ Light Smart Assessment instance.
+Identify the target question instances.
+Map validated extraction values to supported answer types.
+Apply the appropriate Smart Assessment answer-update mechanism.
+Verify that the answers appear correctly.
+
+For your TPRM environment, the relevant assessment question table may be sn_smart_asmt_question_instance, but the exact mapping and supported update method must be verified before implementation.
+
+Expected result
+
+After completing Steps 1–8, you should have a working NADI Use Case that can:
+
+Accept a sample supplier certificate.
+Extract configured certificate information.
+Display extraction results for testing.
+Allow you to assess extraction accuracy.
+
+Our first milestone should be successful ISO 27001 certificate extraction. Once that works, we can implement validated data storage and then DDQ Light prepopulation.
